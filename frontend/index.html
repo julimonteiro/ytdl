@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ytdl</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0f0f0f;
+  --bg2:      #212121;
+  --bg3:      #2a2a2a;
+  --border:   #3f3f3f;
+  --text:     #f1f1f1;
+  --text2:    #aaaaaa;
+  --text3:    #717171;
+  --red:      #ff0000;
+  --red2:     #cc0000;
+  --green:    #00c853;
+  --yellow:   #ffd600;
+  --error:    #f44336;
+  --radius:   8px;
+  --radius-sm:4px;
+}
+
+html { font-size: 14px; }
+body {
+  font-family: 'Roboto', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── Header ───────────────────────────────────────────────────── */
+.header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: #111;
+  border-bottom: 1px solid var(--border);
+  height: 56px;
+  display: flex; align-items: center;
+  padding: 0 24px; gap: 32px;
+}
+.logo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 1.1rem; font-weight: 700; letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+.logo-icon {
+  width: 32px; height: 32px; background: var(--red);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-icon svg { width: 18px; height: 18px; }
+
+.tabs { display: flex; gap: 0; margin-left: 8px; }
+.tab-btn {
+  background: none; border: none; color: var(--text2);
+  font-family: 'Roboto', sans-serif; font-size: 0.9rem; font-weight: 500;
+  padding: 0 16px; height: 56px; cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--red); }
+
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.health-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.75rem; color: var(--text3);
+}
+.health-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); }
+.health-dot.ok  { background: var(--green); }
+.health-dot.err { background: var(--error); }
+
+.icon-btn {
+  background: none; border: none; color: var(--text2);
+  cursor: pointer; padding: 8px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.icon-btn:hover { background: var(--bg3); color: var(--text); }
+
+/* ── App body ─────────────────────────────────────────────────── */
+.app { max-width: 960px; margin: 0 auto; padding: 72px 24px 120px; }
+
+/* ── Tab visibility ───────────────────────────────────────────── */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── Buttons ──────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px; border: none; border-radius: var(--radius-sm);
+  font-family: 'Roboto', sans-serif; font-size: 0.875rem; font-weight: 500;
+  cursor: pointer; transition: background 0.15s, opacity 0.15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-red   { background: var(--red); color: #fff; }
+.btn-red:hover:not(:disabled) { background: var(--red2); }
+.btn-ghost { background: var(--bg3); color: var(--text2); }
+.btn-ghost:hover:not(:disabled) { background: #333; color: var(--text); }
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+/* ── Input ────────────────────────────────────────────────────── */
+.input {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'Roboto', sans-serif; font-size: 0.875rem;
+  padding: 10px 14px; outline: none;
+  transition: border-color 0.15s;
+}
+.input::placeholder { color: var(--text3); }
+.input:focus { border-color: #666; }
+.input-row { display: flex; gap: 8px; }
+.input-row .input { flex: 1; }
+
+/* ── Section label ────────────────────────────────────────────── */
+.section-label {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--text3);
+  margin-bottom: 10px;
+}
+
+/* ── Search section ───────────────────────────────────────────── */
+.search-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  margin-bottom: 24px; display: flex; flex-direction: column; gap: 12px;
+}
+.search-divider {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--text3); font-size: 0.75rem;
+}
+.search-divider::before, .search-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ── Search results ───────────────────────────────────────────── */
+.search-results {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  margin-top: 8px;
+}
+.search-result-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; cursor: pointer;
+  transition: background 0.1s; border-bottom: 1px solid var(--border);
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: var(--bg3); }
+.search-result-thumb {
+  width: 56px; height: 42px; object-fit: cover;
+  border-radius: var(--radius-sm); flex-shrink: 0;
+  background: var(--bg3);
+}
+.search-result-info { flex: 1; min-width: 0; }
+.search-result-title {
+  font-size: 0.875rem; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.search-result-meta { font-size: 0.75rem; color: var(--text3); margin-top: 2px; }
+
+/* ── Queue section ────────────────────────────────────────────── */
+.queue-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.queue-count { font-size: 0.875rem; color: var(--text2); }
+.track-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* ── Track card ───────────────────────────────────────────────── */
+.track-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  animation: slideIn 0.2s ease both;
+  transition: border-color 0.2s;
+}
+.track-card.done  { border-color: rgba(0,200,83,0.25); }
+.track-card.error { border-color: rgba(244,67,54,0.25); }
+.track-card.exists { border-color: rgba(255,214,0,0.25); }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.track-top {
+  display: flex; align-items: flex-start; gap: 14px; padding: 14px;
+}
+.track-checkbox-wrap { padding-top: 2px; flex-shrink: 0; }
+.track-checkbox {
+  width: 16px; height: 16px; accent-color: var(--red); cursor: pointer;
+}
+
+.track-thumb-wrap {
+  position: relative; width: 72px; height: 54px; flex-shrink: 0;
+  cursor: pointer; border-radius: var(--radius-sm); overflow: hidden;
+}
+.track-thumb {
+  width: 72px; height: 54px; object-fit: cover;
+  border-radius: var(--radius-sm); background: var(--bg3);
+  display: block;
+}
+.track-thumb-placeholder {
+  width: 72px; height: 54px; border-radius: var(--radius-sm);
+  background: var(--bg3); display: flex; align-items: center; justify-content: center;
+  color: var(--text3); font-size: 1.4rem;
+}
+.track-thumb-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.15s;
+  font-size: 0.6rem; color: #fff; font-weight: 600; text-align: center;
+  letter-spacing: 0.5px; line-height: 1.4;
+  border-radius: var(--radius-sm);
+}
+.track-thumb-wrap:hover .track-thumb-overlay { opacity: 1; }
+
+.track-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fields-row { display: flex; gap: 6px; }
+.fields-row .input { flex: 1; padding: 7px 10px; font-size: 0.82rem; }
+.field-title { width: 100%; }
+
+.track-options {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.track-options select {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'Roboto', sans-serif; font-size: 0.78rem;
+  padding: 5px 8px; cursor: pointer; outline: none;
+}
+.toggle-label {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.78rem; color: var(--text2); cursor: pointer;
+}
+.toggle-label input { accent-color: var(--red); }
+
+.track-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px 10px; border-top: 1px solid var(--border);
+}
+.track-status-area { display: flex; align-items: center; gap: 8px; }
+.track-meta-info { font-size: 0.75rem; color: var(--text3); }
+
+/* Status badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 12px;
+  font-size: 0.73rem; font-weight: 500;
+}
+.badge-green  { background: rgba(0,200,83,0.15);  color: var(--green);  }
+.badge-yellow { background: rgba(255,214,0,0.15); color: var(--yellow); }
+.badge-red    { background: rgba(244,67,54,0.15); color: var(--error);  }
+.badge-blue   { background: rgba(33,150,243,0.15); color: #42a5f5; }
+
+/* Progress bar */
+.track-progress { height: 3px; background: var(--bg3); }
+.track-progress-bar {
+  height: 100%; background: var(--red);
+  transition: width 0.3s ease;
+}
+.track-progress-bar.indeterminate {
+  width: 40%;
+  animation: indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes indeterminate {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+/* Skeleton */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg3) 25%, #333 50%, var(--bg3) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 4px;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+.remove-btn {
+  background: none; border: none; color: var(--text3);
+  font-size: 1rem; cursor: pointer; padding: 4px 6px;
+  border-radius: var(--radius-sm); transition: color 0.15s, background 0.15s;
+}
+.remove-btn:hover { color: var(--error); background: rgba(244,67,54,0.1); }
+
+/* ── Batch toolbar ────────────────────────────────────────────── */
+.batch-toolbar {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 16px;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.batch-count { font-size: 0.85rem; color: var(--text2); white-space: nowrap; margin-right: 4px; }
+.batch-toolbar .input { padding: 7px 10px; font-size: 0.82rem; width: 140px; }
+.batch-toolbar select {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'Roboto', sans-serif; font-size: 0.82rem;
+  padding: 7px 8px; cursor: pointer; outline: none;
+}
+.batch-sep { width: 1px; height: 24px; background: var(--border); flex-shrink: 0; }
+.batch-cover-btn { border: 1px dashed var(--border); }
+
+/* ── Empty state ──────────────────────────────────────────────── */
+.empty-state {
+  text-align: center; padding: 60px 24px;
+  border: 1px dashed var(--border); border-radius: var(--radius);
+  color: var(--text3);
+}
+.empty-state-icon { font-size: 2rem; margin-bottom: 10px; opacity: 0.4; }
+.empty-state p { font-size: 0.9rem; line-height: 1.6; }
+
+/* ── Download footer (fixed) ──────────────────────────────────── */
+.download-footer {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(15,15,15,0.97); backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border);
+  padding: 14px 24px; display: none; z-index: 100;
+}
+.download-footer.visible { display: block; }
+.download-footer-inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; gap: 16px;
+}
+.download-progress { flex: 1; }
+.download-progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 0.78rem; color: var(--text2); margin-bottom: 6px;
+}
+.download-progress-track {
+  height: 3px; background: var(--bg3);
+  border-radius: 2px; overflow: hidden;
+}
+.download-progress-fill {
+  height: 100%; background: var(--red);
+  border-radius: 2px; transition: width 0.4s ease;
+  width: 0%;
+}
+
+/* ── Library tab ──────────────────────────────────────────────── */
+.library-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+}
+.library-header .input { flex: 1; max-width: 360px; }
+.library-count { font-size: 0.875rem; color: var(--text3); }
+
+.library-list { display: flex; flex-direction: column; gap: 8px; }
+.library-item {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 16px;
+  display: flex; align-items: center; gap: 14px;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.library-item:hover { border-color: #555; }
+.library-thumb {
+  width: 48px; height: 48px; object-fit: cover;
+  border-radius: var(--radius-sm); flex-shrink: 0; background: var(--bg3);
+}
+.library-thumb-placeholder {
+  width: 48px; height: 48px; background: var(--bg3);
+  border-radius: var(--radius-sm); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text3); font-size: 1.2rem;
+}
+.library-info { flex: 1; min-width: 0; }
+.library-title {
+  font-size: 0.9rem; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.library-meta { font-size: 0.78rem; color: var(--text3); margin-top: 3px; }
+.library-edit-btn {
+  background: none; border: 1px solid var(--border);
+  color: var(--text2); padding: 5px 10px;
+  border-radius: var(--radius-sm); cursor: pointer; font-size: 0.78rem;
+  transition: all 0.15s; white-space: nowrap;
+}
+.library-edit-btn:hover { border-color: #555; color: var(--text); }
+
+/* ── Tag editor drawer ────────────────────────────────────────── */
+.tag-editor {
+  position: fixed; top: 56px; right: 0; bottom: 0;
+  width: 360px; background: #1a1a1a;
+  border-left: 1px solid var(--border);
+  padding: 24px; overflow-y: auto;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  z-index: 90;
+}
+.tag-editor.open { transform: translateX(0); }
+.tag-editor h3 { font-size: 1rem; font-weight: 700; margin-bottom: 20px; }
+.tag-editor .input { width: 100%; margin-bottom: 10px; }
+.cover-preview-wrap { margin-bottom: 12px; }
+.cover-preview {
+  width: 100%; aspect-ratio: 16/9; object-fit: cover;
+  border-radius: var(--radius-sm); background: var(--bg3);
+  display: block; margin-bottom: 8px;
+}
+.cover-placeholder {
+  width: 100%; aspect-ratio: 16/9;
+  background: var(--bg3); border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text3); font-size: 2rem; margin-bottom: 8px;
+}
+.tag-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+/* ── Settings modal ───────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  z-index: 200; display: flex; align-items: center; justify-content: center;
+}
+.modal-content {
+  background: #1a1a1a; border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px; width: 440px; max-width: 95vw;
+}
+.modal-title { font-size: 1rem; font-weight: 700; margin-bottom: 20px; }
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.settings-row:last-of-type { border-bottom: none; }
+.settings-label { font-size: 0.875rem; color: var(--text2); }
+.settings-label small { display: block; font-size: 0.75rem; color: var(--text3); }
+.settings-control { display: flex; align-items: center; gap: 8px; }
+.settings-control input[type=range] { width: 100px; accent-color: var(--red); }
+.settings-control input[type=number] {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'Roboto', sans-serif; font-size: 0.85rem;
+  padding: 5px 8px; width: 80px; outline: none;
+}
+.settings-control select {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: 'Roboto', sans-serif; font-size: 0.85rem;
+  padding: 5px 8px; outline: none; cursor: pointer;
+}
+.settings-control input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; }
+.settings-val { font-size: 0.85rem; color: var(--text); min-width: 24px; text-align: right; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+/* ── Library picker modal ─────────────────────────────────────── */
+.lib-picker-content {
+  background: #1a1a1a; border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  width: 500px; max-width: 95vw; max-height: 80vh;
+  display: flex; flex-direction: column;
+}
+.lib-picker-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.lib-picker-list {
+  overflow-y: auto; flex: 1;
+  display: flex; flex-direction: column; gap: 2px;
+  margin-top: 10px;
+}
+.lib-picker-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: background 0.12s;
+}
+.lib-picker-item:hover { background: var(--bg3); }
+.lib-picker-item-thumb {
+  width: 36px; height: 36px; border-radius: 4px; background: var(--bg3);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; overflow: hidden;
+}
+.lib-picker-item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.lib-picker-item-info { flex: 1; min-width: 0; }
+.lib-picker-item-title {
+  font-size: 0.85rem; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lib-picker-item-meta { font-size: 0.74rem; color: var(--text3); margin-top: 1px; }
+.lib-picker-item-arrow {
+  font-size: 0.8rem; color: var(--text3); opacity: 0; transition: opacity 0.12s;
+}
+.lib-picker-item:hover .lib-picker-item-arrow { opacity: 1; }
+/* step 2 */
+.lp-back-btn {
+  background: none; border: none; color: var(--text2);
+  font-size: 0.82rem; cursor: pointer; padding: 2px 0;
+  display: flex; align-items: center; gap: 4px; margin-bottom: 14px;
+}
+.lp-back-btn:hover { color: var(--text); }
+.lp-source {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; background: var(--bg3); border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+.lp-source-thumb {
+  width: 44px; height: 44px; border-radius: 4px; background: var(--bg2);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; overflow: hidden;
+}
+.lp-source-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.lp-source-title { font-size: 0.85rem; font-weight: 500; }
+.lp-source-meta  { font-size: 0.75rem; color: var(--text3); margin-top: 2px; }
+.lp-fields { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.lp-field-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.lp-field-row:hover { background: rgba(255,255,255,0.03); }
+.lp-field-row.checked { border-color: var(--red); background: rgba(255,0,0,0.05); }
+.lp-field-row input[type=checkbox] { accent-color: var(--red); width:15px; height:15px; flex-shrink:0; }
+.lp-field-label { font-size: 0.78rem; color: var(--text3); width: 60px; flex-shrink: 0; }
+.lp-field-value { font-size: 0.85rem; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-field-cover { display: flex; align-items: center; gap: 8px; flex: 1; }
+.lp-field-cover img { width: 28px; height: 28px; border-radius: 3px; object-fit: cover; }
+.lp-field-row.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+/* ── Toast ────────────────────────────────────────────────────── */
+.toast-container {
+  position: fixed; top: 70px; right: 20px;
+  display: flex; flex-direction: column; gap: 8px; z-index: 300;
+}
+.toast {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 16px;
+  font-size: 0.82rem; max-width: 300px;
+  animation: toastIn 0.2s ease;
+  display: flex; align-items: center; gap: 8px;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(16px); } }
+.toast.success { border-color: rgba(0,200,83,0.4); }
+.toast.error   { border-color: rgba(244,67,54,0.4); color: #ff6b6b; }
+.toast.info    { border-color: rgba(255,214,0,0.3); }
+
+/* ── Utils ────────────────────────────────────────────────────── */
+.hidden { display: none !important; }
+.spin   { animation: spin 1s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ── Header ──────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="white" stroke="none">
+        <path d="M10 15.5V8.5L16 12L10 15.5Z"/>
+        <path fill-rule="evenodd" d="M4 12C4 7.6 7.6 4 12 4C16.4 4 20 7.6 20 12C20 16.4 16.4 20 12 20C7.6 20 4 16.4 4 12ZM2 12C2 6.5 6.5 2 12 2C17.5 2 22 6.5 22 12C22 17.5 17.5 22 12 22C6.5 22 2 17.5 2 12Z"/>
+      </svg>
+    </div>
+    ytdl
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="download" onclick="switchTab('download')">Download</button>
+    <button class="tab-btn"        data-tab="library"  onclick="switchTab('library')">Biblioteca</button>
+  </nav>
+
+  <div class="header-right">
+    <div class="health-badge">
+      <div class="health-dot" id="ytdlpDot"></div>
+      <span id="ytdlpLabel">yt-dlp</span>
+      <div class="health-dot" id="ffmpegDot" style="margin-left:4px"></div>
+      <span id="ffmpegLabel">ffmpeg</span>
+    </div>
+    <button class="icon-btn" onclick="openSettings()" title="Configurações">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19.43 12.98c.04-.32.07-.64.07-.98 0-.34-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98 0 .33.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zm-7.43 2.52c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="app">
+
+<!-- ── Tab: Download ─────────────────────────────────────────── -->
+<div id="tab-download" class="tab-content active">
+
+  <!-- Search section -->
+  <div class="search-section">
+    <div class="section-label">Adicionar link</div>
+    <div class="input-row">
+      <input type="text" class="input" id="urlInput"
+        placeholder="Cole um link do YouTube e pressione Enter..."
+        autocomplete="off" spellcheck="false"
+        onkeydown="handleUrlKey(event)">
+      <button class="btn btn-red" onclick="fetchUrl()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Adicionar
+      </button>
+    </div>
+
+    <div class="search-divider">ou buscar por nome</div>
+
+    <div class="input-row">
+      <input type="text" class="input" id="nameSearch"
+        placeholder="Buscar no YouTube..."
+        autocomplete="off" spellcheck="false"
+        onkeydown="handleSearchKey(event)">
+      <button class="btn btn-ghost" onclick="searchByName()">Buscar</button>
+    </div>
+    <div id="searchResults" class="search-results hidden"></div>
+  </div>
+
+  <!-- Batch toolbar -->
+  <div id="batchToolbar" class="batch-toolbar hidden">
+    <span class="batch-count" id="batchCount">0 selecionadas</span>
+    <div class="batch-sep"></div>
+    <input type="text" class="input" id="batchArtist" placeholder="Artista">
+    <input type="text" class="input" id="batchAlbum"  placeholder="Álbum">
+    <input type="text" class="input" id="batchYear"   placeholder="Ano" style="width:64px">
+    <select id="batchBitrate">
+      <option value="">Bitrate...</option>
+      <option value="128">128 kbps</option>
+      <option value="192">192 kbps</option>
+      <option value="320">320 kbps</option>
+    </select>
+    <label class="toggle-label">
+      <input type="checkbox" id="batchNormalize"> Normalizar
+    </label>
+    <div class="batch-sep"></div>
+    <button class="btn btn-ghost btn-sm batch-cover-btn" onclick="document.getElementById('batchCoverInput').click()" title="Aplicar mesma capa a todas selecionadas">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zm-8.5-5.5l2.03 2.71L17 13l4 5H3l4.5-6 3 4z"/></svg>
+      Mesma capa
+    </button>
+    <input type="file" id="batchCoverInput" accept="image/*" style="display:none" onchange="applyBatchCover(this)">
+    <div class="batch-sep"></div>
+    <button class="btn btn-ghost btn-sm" onclick="openLibPicker('batch')" title="Copiar metadados de uma faixa já baixada">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
+      Da biblioteca
+    </button>
+    <div class="batch-sep"></div>
+    <button class="btn btn-red btn-sm" onclick="applyBatch()">Aplicar a todas</button>
+    <button class="btn btn-ghost btn-sm" onclick="removeSelected()">Remover</button>
+  </div>
+
+  <!-- Queue -->
+  <div id="queueSection">
+    <div class="queue-header">
+      <span class="queue-count" id="queueCount"></span>
+      <button class="btn btn-ghost btn-sm" onclick="clearAll()" id="clearBtn" style="display:none">Limpar tudo</button>
+    </div>
+    <div class="track-list" id="trackList"></div>
+    <div class="empty-state" id="emptyState">
+      <div class="empty-state-icon">🎵</div>
+      <p>Cole um link do YouTube acima ou busque por nome.<br>
+      Edite os metadados antes de baixar.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Tab: Biblioteca ───────────────────────────────────────── -->
+<div id="tab-library" class="tab-content">
+  <div class="library-header">
+    <input type="text" class="input" id="libSearch"
+      placeholder="Filtrar por título, artista ou álbum..."
+      oninput="renderLibrary()">
+    <span class="library-count" id="libCount"></span>
+    <button class="btn btn-ghost btn-sm" onclick="loadLibrary()">↻ Atualizar</button>
+  </div>
+  <div class="library-list" id="libraryList"></div>
+  <div class="empty-state hidden" id="libEmpty">
+    <div class="empty-state-icon">📁</div>
+    <p>Nenhuma faixa baixada ainda.</p>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- ── Download footer ─────────────────────────────────────────── -->
+<div class="download-footer" id="downloadFooter">
+  <div class="download-footer-inner">
+    <div class="download-progress">
+      <div class="download-progress-label">
+        <span id="dlLabel">Preparando...</span>
+        <span id="dlCount"></span>
+      </div>
+      <div class="download-progress-track">
+        <div class="download-progress-fill" id="dlFill"></div>
+      </div>
+    </div>
+    <button class="btn btn-red" id="downloadBtn" onclick="startDownload()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Baixar <span id="downloadBtnCount"></span>
+    </button>
+  </div>
+</div>
+
+<!-- ── Tag editor ──────────────────────────────────────────────── -->
+<aside id="tagEditor" class="tag-editor">
+  <h3>Editar tags</h3>
+  <div class="cover-preview-wrap">
+    <img id="editCoverPreview" class="cover-preview hidden" alt="capa">
+    <div id="editCoverPlaceholder" class="cover-placeholder">🎵</div>
+    <label class="btn btn-ghost btn-sm" style="cursor:pointer;display:inline-flex">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Trocar capa
+      <input type="file" id="editCoverFile" accept="image/*" style="display:none" onchange="previewCover(this)">
+    </label>
+  </div>
+  <input type="text" class="input" id="editTitle"  placeholder="Título">
+  <input type="text" class="input" id="editArtist" placeholder="Artista">
+  <input type="text" class="input" id="editAlbum"  placeholder="Álbum">
+  <input type="text" class="input" id="editYear"   placeholder="Ano">
+  <div class="tag-actions">
+    <button class="btn btn-red"   onclick="saveTags()">Salvar</button>
+    <button class="btn btn-ghost" onclick="closeTagEditor()">Cancelar</button>
+  </div>
+</aside>
+
+<!-- ── Settings modal ──────────────────────────────────────────── -->
+<div id="settingsModal" class="modal-backdrop hidden" onclick="closeSettingsOnBackdrop(event)">
+  <div class="modal-content">
+    <div class="modal-title">Configurações</div>
+
+    <div class="settings-row">
+      <div class="settings-label">
+        Downloads paralelos
+        <small>Quantos downloads rodam ao mesmo tempo</small>
+      </div>
+      <div class="settings-control">
+        <input type="range" min="1" max="10" id="setConcDl" oninput="document.getElementById('setConcDlVal').textContent=this.value">
+        <span class="settings-val" id="setConcDlVal">5</span>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-label">
+        Concurrency de metadados
+        <small>Buscas simultâneas de informações</small>
+      </div>
+      <div class="settings-control">
+        <input type="range" min="1" max="10" id="setConcMeta" oninput="document.getElementById('setConcMetaVal').textContent=this.value">
+        <span class="settings-val" id="setConcMetaVal">3</span>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-label">Bitrate padrão</div>
+      <div class="settings-control">
+        <select id="setBitrate">
+          <option value="128">128 kbps</option>
+          <option value="192">192 kbps</option>
+          <option value="320">320 kbps</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-label">
+        Normalização de volume padrão
+        <small>EBU R128 loudnorm</small>
+      </div>
+      <div class="settings-control">
+        <input type="checkbox" id="setNormalize">
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-label">
+        Delay entre requests (ms)
+        <small>Pausa entre chamadas ao yt-dlp (0–5000)</small>
+      </div>
+      <div class="settings-control">
+        <input type="number" id="setDelay" min="0" max="5000" step="100">
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="settings-label">
+        Máximo de retries
+        <small>Em caso de rate limit (1–5)</small>
+      </div>
+      <div class="settings-control">
+        <input type="number" id="setRetries" min="1" max="5">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeSettings()">Cancelar</button>
+      <button class="btn btn-red"   onclick="saveSettings()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Library picker modal ──────────────────────────────────────── -->
+<div id="libPickerModal" class="modal-backdrop hidden" onclick="closeLibPickerBackdrop(event)">
+  <div class="lib-picker-content">
+
+    <!-- Passo 1: lista da biblioteca -->
+    <div id="lpStep1">
+      <div class="lib-picker-header">
+        <span class="modal-title" style="margin-bottom:0">Importar da biblioteca</span>
+        <button class="icon-btn" onclick="closeLibPicker()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <input type="text" class="input" id="libPickerSearch"
+        placeholder="Filtrar por título, artista ou álbum..."
+        oninput="renderLibPicker()" autocomplete="off">
+      <div class="lib-picker-list" id="libPickerList"></div>
+    </div>
+
+    <!-- Passo 2: escolha de campos -->
+    <div id="lpStep2" class="hidden">
+      <button class="lp-back-btn" onclick="lpGoBack()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        Voltar à lista
+      </button>
+      <div class="lp-source">
+        <div class="lp-source-thumb" id="lpSourceThumb">🎵</div>
+        <div>
+          <div class="lp-source-title" id="lpSourceTitle"></div>
+          <div class="lp-source-meta"  id="lpSourceMeta"></div>
+        </div>
+      </div>
+      <div style="font-size:.78rem;color:var(--text3);margin-bottom:10px">Escolha quais campos importar:</div>
+      <div class="lp-fields">
+        <label class="lp-field-row" id="lpRowArtist">
+          <input type="checkbox" id="lpCheckArtist" checked onchange="lpToggleRow('lpRowArtist',this.checked)">
+          <span class="lp-field-label">Artista</span>
+          <span class="lp-field-value" id="lpValArtist"></span>
+        </label>
+        <label class="lp-field-row" id="lpRowAlbum">
+          <input type="checkbox" id="lpCheckAlbum" checked onchange="lpToggleRow('lpRowAlbum',this.checked)">
+          <span class="lp-field-label">Álbum</span>
+          <span class="lp-field-value" id="lpValAlbum"></span>
+        </label>
+        <label class="lp-field-row" id="lpRowYear">
+          <input type="checkbox" id="lpCheckYear" checked onchange="lpToggleRow('lpRowYear',this.checked)">
+          <span class="lp-field-label">Ano</span>
+          <span class="lp-field-value" id="lpValYear"></span>
+        </label>
+        <label class="lp-field-row" id="lpRowCover" id="lpRowCover">
+          <input type="checkbox" id="lpCheckCover" checked onchange="lpToggleRow('lpRowCover',this.checked)">
+          <span class="lp-field-label">Capa</span>
+          <span class="lp-field-cover">
+            <img id="lpCoverImg" src="" style="display:none">
+            <span id="lpCoverNone" style="font-size:.8rem;color:var(--text3)">Sem capa</span>
+          </span>
+        </label>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn btn-ghost" onclick="closeLibPicker()">Cancelar</button>
+        <button class="btn btn-red" onclick="confirmLibImport()">Importar</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const state = {
+  activeTab: 'download',
+  tracks: [],
+  selectedIds: new Set(),
+  settings: {},
+  library: [],
+  editingPath: null,
+  editCoverBase64: null,
+  libPickerTarget: null, // 'batch' | trackId
+  lpSelected: null,
+  lpCoverB64: '',
+};
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  checkHealth();
+  loadSettings();
+  updateQueueUI();
+});
+
+// ── Health ─────────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    setDot('ytdlpDot', d.ytdlp ? 'ok' : 'err');
+    document.getElementById('ytdlpLabel').textContent = d.ytdlp ? `yt-dlp ${d.ytdlpVersion||''}` : 'yt-dlp ✗';
+    setDot('ffmpegDot', d.ffmpeg ? 'ok' : 'err');
+    document.getElementById('ffmpegLabel').textContent = d.ffmpeg ? 'ffmpeg ok' : 'ffmpeg ✗';
+  } catch {}
+}
+function setDot(id, cls) {
+  document.getElementById(id).className = 'health-dot ' + cls;
+}
+
+// ── Tab navigation ─────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t =>
+    t.classList.toggle('active', t.id === `tab-${name}`)
+  );
+  document.querySelectorAll('.tab-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.tab === name)
+  );
+  state.activeTab = name;
+  if (name === 'library') loadLibrary();
+}
+
+// ── URL input ──────────────────────────────────────────────────────────────
+function handleUrlKey(e) { if (e.key === 'Enter') { e.preventDefault(); fetchUrl(); } }
+function handleSearchKey(e) { if (e.key === 'Enter') { e.preventDefault(); searchByName(); } }
+
+async function fetchUrl() {
+  const input = document.getElementById('urlInput');
+  const raw = input.value.trim();
+  if (!raw) return;
+
+  const urls = raw.split(/[\n\r]+/)
+    .map(l => l.trim())
+    .filter(l => l.includes('youtube.com') || l.includes('youtu.be'));
+
+  if (!urls.length) { toast('Cole um link válido do YouTube', 'error'); return; }
+
+  input.value = '';
+  for (const url of urls) {
+    if (state.tracks.find(t => t.url === url)) continue;
+    const track = createTrack(url);
+    state.tracks.push(track);
+    renderTrack(track);
+    fetchMetadata(track);
+  }
+  updateQueueUI();
+}
+
+function createTrack(url) {
+  return {
+    id: crypto.randomUUID(),
+    url,
+    title: '', artist: '', album: '', year: '',
+    thumbnail: '', duration: 0,
+    coverBase64: '',    // imagem custom do usuário
+    bitrate: state.settings.bitrate_default || 320,
+    normalize: state.settings.normalize_default || false,
+    status: 'fetching',
+    progress: 0, error: '',
+  };
+}
+
+function pickCover(id) {
+  document.getElementById(`coverInput-${id}`)?.click();
+}
+
+function handleCoverFile(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const t = state.tracks.find(t => t.id === id);
+    if (!t) return;
+    t.coverBase64 = e.target.result.split(',')[1]; // só o base64 sem prefix
+    rerenderTrack(t);
+    toast('Capa personalizada definida', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function fetchMetadata(track) {
+  try {
+    const r = await fetch(`/api/metadata?url=${encodeURIComponent(track.url)}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Erro');
+    const item = d.items?.[0];
+    if (!item) throw new Error('Sem resultado');
+    Object.assign(track, {
+      title: item.Title || item.title || '',
+      artist: item.Uploader || item.uploader || '',
+      album: item.Album || item.album || '',
+      year: item.Year || item.year || '',
+      thumbnail: item.Thumbnail || item.thumbnail || '',
+      duration: item.Duration || item.duration || 0,
+      status: 'ready',
+    });
+  } catch (e) {
+    track.status = 'fetch-error';
+    track.error = e.message;
+  }
+  rerenderTrack(track);
+  updateQueueUI();
+}
+
+// ── Search by name ─────────────────────────────────────────────────────────
+async function searchByName() {
+  const q = document.getElementById('nameSearch').value.trim();
+  if (!q) return;
+  const resultsEl = document.getElementById('searchResults');
+  resultsEl.innerHTML = '<div style="padding:12px;color:var(--text3);font-size:.82rem">Buscando...</div>';
+  resultsEl.classList.remove('hidden');
+
+  try {
+    const r = await fetch(`/api/metadata?url=${encodeURIComponent('ytsearch5:' + q)}`);
+    const d = await r.json();
+    if (!r.ok || !d.items?.length) {
+      resultsEl.innerHTML = '<div style="padding:12px;color:var(--text3);font-size:.82rem">Nenhum resultado</div>';
+      return;
+    }
+    resultsEl.innerHTML = d.items.map(item => `
+      <div class="search-result-item" onclick="addFromSearch(${escAttrJSON(item)})">
+        ${item.Thumbnail || item.thumbnail
+          ? `<img class="search-result-thumb" src="${escHtml(item.Thumbnail||item.thumbnail)}" onerror="this.style.display='none'">`
+          : `<div class="search-result-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--text3)">🎵</div>`}
+        <div class="search-result-info">
+          <div class="search-result-title">${escHtml(item.Title||item.title)}</div>
+          <div class="search-result-meta">${escHtml(item.Uploader||item.uploader||'')}${item.Duration||item.duration ? ' · ' + formatDuration(item.Duration||item.duration) : ''}</div>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    resultsEl.innerHTML = `<div style="padding:12px;color:var(--error);font-size:.82rem">Erro: ${escHtml(e.message)}</div>`;
+  }
+}
+
+function addFromSearch(item) {
+  document.getElementById('searchResults').classList.add('hidden');
+  document.getElementById('nameSearch').value = '';
+  const url = item.URL || item.url || item.webpage_url;
+  if (!url || state.tracks.find(t => t.url === url)) return;
+  const track = {
+    id: crypto.randomUUID(),
+    url,
+    title: item.Title || item.title || '',
+    artist: item.Uploader || item.uploader || '',
+    album: item.Album || item.album || '',
+    year: item.Year || item.year || '',
+    thumbnail: item.Thumbnail || item.thumbnail || '',
+    duration: item.Duration || item.duration || 0,
+    coverBase64: '',
+    bitrate: state.settings.bitrate_default || 320,
+    normalize: state.settings.normalize_default || false,
+    status: 'ready',
+    progress: 0, error: '',
+  };
+  state.tracks.push(track);
+  renderTrack(track);
+  updateQueueUI();
+}
+
+// ── Track rendering ────────────────────────────────────────────────────────
+function renderTrack(track) {
+  const list = document.getElementById('trackList');
+  const el = document.createElement('div');
+  el.id = `track-${track.id}`;
+  el.innerHTML = buildTrackHTML(track);
+  list.appendChild(el);
+  updateQueueUI();
+}
+
+function rerenderTrack(track) {
+  const el = document.getElementById(`track-${track.id}`);
+  if (!el) return;
+  el.innerHTML = buildTrackHTML(track);
+  // Atualiza classe do card pai
+  const card = el.querySelector('.track-card');
+  if (card) {
+    card.classList.toggle('done',   track.status === 'done');
+    card.classList.toggle('error',  track.status === 'error' || track.status === 'fetch-error');
+    card.classList.toggle('exists', track.status === 'exists');
+  }
+}
+
+function buildTrackHTML(track) {
+  if (track.status === 'fetching') {
+    return `<div class="track-card">
+      <div class="track-top">
+        <div class="track-checkbox-wrap"><input type="checkbox" class="track-checkbox" disabled></div>
+        <div class="track-thumb-placeholder">🎵</div>
+        <div class="track-fields" style="gap:8px;padding-top:4px">
+          <div class="skeleton" style="height:14px;width:65%"></div>
+          <div class="skeleton" style="height:12px;width:40%"></div>
+        </div>
+      </div>
+      <div class="track-progress"><div class="track-progress-bar indeterminate"></div></div>
+    </div>`;
+  }
+
+  const checked = state.selectedIds.has(track.id) ? 'checked' : '';
+  const coverSrc = track.coverBase64
+    ? `data:image/jpeg;base64,${track.coverBase64}`
+    : (track.thumbnail || '');
+  const thumb = coverSrc
+    ? `<img class="track-thumb" src="${escHtml(coverSrc)}" onerror="this.style.display='none'">`
+    : `<div class="track-thumb-placeholder">🎵</div>`;
+
+  const statusHTML = buildStatusHTML(track);
+  const metaInfo = track.duration ? `<span class="track-meta-info">${formatDuration(track.duration)}</span>` : '';
+
+  return `<div class="track-card ${track.status}">
+    <div class="track-top">
+      <div class="track-checkbox-wrap">
+        <input type="checkbox" class="track-checkbox" ${checked}
+          onchange="toggleSelect('${track.id}', this.checked)">
+      </div>
+      <div class="track-thumb-wrap" onclick="pickCover('${track.id}')" title="Clique para usar uma imagem personalizada">
+        ${thumb}
+        <div class="track-thumb-overlay">Trocar<br>capa</div>
+        <input type="file" id="coverInput-${track.id}" accept="image/*" style="display:none"
+          onchange="handleCoverFile('${track.id}', this)">
+      </div>
+      <div class="track-fields">
+        <div class="fields-row">
+          <input type="text" class="input field-title" value="${escAttr(track.title)}"
+            placeholder="Título" oninput="updateField('${track.id}','title',this.value)">
+        </div>
+        <div class="fields-row">
+          <input type="text" class="input" value="${escAttr(track.artist)}"
+            placeholder="Artista" oninput="updateField('${track.id}','artist',this.value)">
+          <input type="text" class="input" value="${escAttr(track.album)}"
+            placeholder="Álbum"  oninput="updateField('${track.id}','album',this.value)">
+          <input type="text" class="input" value="${escAttr(track.year)}"
+            placeholder="Ano" style="width:72px" oninput="updateField('${track.id}','year',this.value)">
+        </div>
+        <div class="track-options">
+          <select onchange="updateField('${track.id}','bitrate',+this.value)">
+            <option value="128" ${track.bitrate===128?'selected':''}>128 kbps</option>
+            <option value="192" ${track.bitrate===192?'selected':''}>192 kbps</option>
+            <option value="320" ${track.bitrate===320?'selected':''}>320 kbps</option>
+          </select>
+          <label class="toggle-label">
+            <input type="checkbox" ${track.normalize?'checked':''}
+              onchange="updateField('${track.id}','normalize',this.checked)">
+            Normalizar volume
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="track-actions">
+      <div class="track-status-area">
+        ${metaInfo}
+        ${statusHTML}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="btn btn-ghost btn-sm" style="font-size:.73rem;padding:4px 8px"
+          onclick="openLibPicker('${track.id}')" title="Importar metadados de uma faixa da biblioteca">
+          Da biblioteca
+        </button>
+        <button class="remove-btn" onclick="removeTrack('${track.id}')">✕</button>
+      </div>
+    </div>
+    ${track.status === 'downloading' ? `
+    <div class="track-progress">
+      <div class="track-progress-bar ${track.progress>0?'':'indeterminate'}"
+           style="width:${track.progress||0}%"></div>
+    </div>` : ''}
+  </div>`;
+}
+
+function buildStatusHTML(track) {
+  switch (track.status) {
+    case 'ready':       return '';
+    case 'downloading': return `<span class="badge badge-blue"><span class="spin">↻</span> ${track.progress||0}%</span>`;
+    case 'done':        return `<span class="badge badge-green">✓ Baixado</span>`;
+    case 'exists':      return `<span class="badge badge-yellow">Já existe</span>`;
+    case 'error':       return `<span class="badge badge-red" title="${escAttr(track.error)}">✗ Erro</span>`;
+    case 'fetch-error': return `<span class="badge badge-red" title="${escAttr(track.error)}">✗ Não encontrado</span>`;
+    default: return '';
+  }
+}
+
+// ── Field updates ──────────────────────────────────────────────────────────
+function updateField(id, field, value) {
+  const t = state.tracks.find(t => t.id === id);
+  if (t) t[field] = value;
+}
+
+function removeTrack(id) {
+  state.tracks = state.tracks.filter(t => t.id !== id);
+  state.selectedIds.delete(id);
+  document.getElementById(`track-${id}`)?.remove();
+  updateQueueUI();
+  updateBatchToolbar();
+}
+
+function clearAll() {
+  state.tracks = [];
+  state.selectedIds.clear();
+  document.getElementById('trackList').innerHTML = '';
+  updateQueueUI();
+  updateBatchToolbar();
+}
+
+// ── Selection + batch ──────────────────────────────────────────────────────
+function toggleSelect(id, checked) {
+  if (checked) state.selectedIds.add(id);
+  else state.selectedIds.delete(id);
+  updateBatchToolbar();
+}
+
+function updateBatchToolbar() {
+  const n = state.selectedIds.size;
+  const toolbar = document.getElementById('batchToolbar');
+  toolbar.classList.toggle('hidden', n < 2);
+  document.getElementById('batchCount').textContent = `${n} selecionada${n!==1?'s':''}`;
+}
+
+function applyBatch() {
+  const artist = document.getElementById('batchArtist').value;
+  const album  = document.getElementById('batchAlbum').value;
+  const year   = document.getElementById('batchYear').value;
+  const bitrate = +document.getElementById('batchBitrate').value || 0;
+  const normalize = document.getElementById('batchNormalize').checked;
+
+  state.selectedIds.forEach(id => {
+    const t = state.tracks.find(t => t.id === id);
+    if (!t) return;
+    if (artist)  t.artist = artist;
+    if (album)   t.album = album;
+    if (year)    t.year = year;
+    if (bitrate) t.bitrate = bitrate;
+    t.normalize = normalize;
+    rerenderTrack(t);
+  });
+  toast(`Campos aplicados a ${state.selectedIds.size} faixas`, 'success');
+}
+
+function applyBatchCover(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const b64 = e.target.result.split(',')[1];
+    state.selectedIds.forEach(id => {
+      const t = state.tracks.find(t => t.id === id);
+      if (!t) return;
+      t.coverBase64 = b64;
+      rerenderTrack(t);
+    });
+    input.value = '';
+    toast(`Capa aplicada a ${state.selectedIds.size} faixas`, 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Library picker ─────────────────────────────────────────────────────────
+let _lpItems = []; // evita JSON-em-atributo HTML
+
+async function openLibPicker(target) {
+  state.libPickerTarget = target;
+  state.lpSelected = null;
+  state.lpCoverB64 = '';
+  // Garante que a biblioteca está carregada
+  if (!state.library.length) {
+    try {
+      const r = await fetch('/api/library');
+      state.library = await r.json();
+    } catch {}
+  }
+  document.getElementById('libPickerSearch').value = '';
+  lpShowStep(1);
+  renderLibPicker();
+  document.getElementById('libPickerModal').classList.remove('hidden');
+}
+
+function closeLibPicker() {
+  document.getElementById('libPickerModal').classList.add('hidden');
+  state.libPickerTarget = null;
+  state.lpSelected = null;
+  state.lpCoverB64 = '';
+}
+function closeLibPickerBackdrop(e) {
+  if (e.target.id === 'libPickerModal') closeLibPicker();
+}
+
+function lpShowStep(n) {
+  document.getElementById('lpStep1').classList.toggle('hidden', n !== 1);
+  document.getElementById('lpStep2').classList.toggle('hidden', n !== 2);
+}
+function lpGoBack() { lpShowStep(1); }
+
+function lpToggleRow(rowId, checked) {
+  document.getElementById(rowId).classList.toggle('checked', checked);
+}
+
+function renderLibPicker() {
+  const q = document.getElementById('libPickerSearch').value.toLowerCase();
+  _lpItems = (state.library || []).filter(t =>
+    (t.title||'').toLowerCase().includes(q) ||
+    (t.artist||'').toLowerCase().includes(q) ||
+    (t.album||'').toLowerCase().includes(q)
+  );
+  const list = document.getElementById('libPickerList');
+  if (!_lpItems.length) {
+    list.innerHTML = '<div style="padding:20px;color:var(--text3);font-size:.85rem;text-align:center">Nenhuma faixa na biblioteca</div>';
+    return;
+  }
+  list.innerHTML = _lpItems.map((t, i) => `
+    <div class="lib-picker-item" onclick="lpSelectTrack(${i})">
+      <div class="lib-picker-item-thumb">🎵</div>
+      <div class="lib-picker-item-info">
+        <div class="lib-picker-item-title">${escHtml(t.title||t.Title||'')}</div>
+        <div class="lib-picker-item-meta">${[t.artist||t.Artist,t.album||t.Album,t.year||t.Year].filter(Boolean).map(escHtml).join(' · ')}</div>
+      </div>
+      <span class="lib-picker-item-arrow">›</span>
+    </div>`).join('');
+}
+
+async function lpSelectTrack(index) {
+  const t = _lpItems[index];
+  state.lpSelected = t;
+  state.lpCoverB64 = '';
+
+  // Preenche passo 2
+  const title  = t.title  || t.Title  || '';
+  const artist = t.artist || t.Artist || '';
+  const album  = t.album  || t.Album  || '';
+  const year   = t.year   || t.Year   || '';
+
+  document.getElementById('lpSourceTitle').textContent = title;
+  document.getElementById('lpSourceMeta').textContent  = [artist, album, year].filter(Boolean).join(' · ');
+  document.getElementById('lpValArtist').textContent   = artist;
+  document.getElementById('lpValAlbum').textContent    = album;
+  document.getElementById('lpValYear').textContent     = year;
+
+  // Marca todos por padrão
+  ['lpCheckArtist','lpCheckAlbum','lpCheckYear','lpCheckCover'].forEach(id => {
+    document.getElementById(id).checked = true;
+  });
+  ['lpRowArtist','lpRowAlbum','lpRowYear','lpRowCover'].forEach(id => {
+    document.getElementById(id).classList.add('checked');
+  });
+  // Desabilita campos vazios
+  if (!artist) { document.getElementById('lpRowArtist').classList.add('disabled'); document.getElementById('lpCheckArtist').checked = false; }
+  if (!album)  { document.getElementById('lpRowAlbum').classList.add('disabled');  document.getElementById('lpCheckAlbum').checked  = false; }
+  if (!year)   { document.getElementById('lpRowYear').classList.add('disabled');   document.getElementById('lpCheckYear').checked   = false; }
+
+  // Capa: mostra placeholder enquanto carrega
+  const coverImg  = document.getElementById('lpCoverImg');
+  const coverNone = document.getElementById('lpCoverNone');
+  coverImg.style.display = 'none';
+  coverNone.style.display = '';
+  document.getElementById('lpRowCover').classList.remove('disabled');
+
+  lpShowStep(2);
+
+  // Carrega thumbnail em background
+  const path = t.path || t.Path;
+  if ((t.has_thumbnail || t.HasThumbnail) && path) {
+    try {
+      const r = await fetch(`/api/tags?path=${encodeURIComponent(path)}`);
+      const d = await r.json();
+      if (d.ThumbnailBase64) {
+        state.lpCoverB64 = d.ThumbnailBase64;
+        coverImg.src = `data:image/jpeg;base64,${d.ThumbnailBase64}`;
+        coverImg.style.display = '';
+        coverNone.style.display = 'none';
+        document.getElementById('lpSourceThumb').innerHTML = `<img src="data:image/jpeg;base64,${d.ThumbnailBase64}">`;
+      }
+    } catch {}
+  }
+  if (!state.lpCoverB64) {
+    document.getElementById('lpRowCover').classList.add('disabled');
+    document.getElementById('lpCheckCover').checked = false;
+    document.getElementById('lpRowCover').classList.remove('checked');
+  }
+}
+
+function confirmLibImport() {
+  const t = state.lpSelected;
+  if (!t) return;
+  const importArtist = document.getElementById('lpCheckArtist').checked;
+  const importAlbum  = document.getElementById('lpCheckAlbum').checked;
+  const importYear   = document.getElementById('lpCheckYear').checked;
+  const importCover  = document.getElementById('lpCheckCover').checked;
+
+  const target = state.libPickerTarget;
+  const ids = target === 'batch' ? [...state.selectedIds] : [target];
+  ids.forEach(id => {
+    const tr = state.tracks.find(tr => tr.id === id);
+    if (!tr) return;
+    if (importArtist) tr.artist = t.artist || t.Artist || '';
+    if (importAlbum)  tr.album  = t.album  || t.Album  || '';
+    if (importYear)   tr.year   = t.year   || t.Year   || '';
+    if (importCover && state.lpCoverB64) tr.coverBase64 = state.lpCoverB64;
+    rerenderTrack(tr);
+  });
+  closeLibPicker();
+  toast(`Metadados copiados para ${ids.length} faixa${ids.length !== 1 ? 's' : ''}`, 'success');
+}
+
+function removeSelected() {
+  state.selectedIds.forEach(id => {
+    state.tracks = state.tracks.filter(t => t.id !== id);
+    document.getElementById(`track-${id}`)?.remove();
+  });
+  state.selectedIds.clear();
+  updateQueueUI();
+  updateBatchToolbar();
+}
+
+// ── Download ───────────────────────────────────────────────────────────────
+async function startDownload() {
+  const ready = state.tracks.filter(t => ['ready', 'error'].includes(t.status));
+  if (!ready.length) return;
+
+  document.getElementById('downloadBtn').disabled = true;
+  ready.forEach(t => { t.status = 'downloading'; t.progress = 0; rerenderTrack(t); });
+  showDownloadFooter(ready.length);
+
+  let doneCount = 0;
+
+  try {
+    const res = await fetch('/api/download', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: ready.map(t => ({
+          id: t.id, url: t.url,
+          title: t.title, artist: t.artist,
+          album: t.album, year: t.year,
+          bitrate: t.bitrate, normalize: t.normalize,
+          cover_base64: t.coverBase64 || '',
+        })),
+      }),
+    });
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop();
+
+      for (const chunk of parts) {
+        const eventMatch = chunk.match(/^event: (.+)/m);
+        const dataMatch  = chunk.match(/^data: (.+)/m);
+        if (!eventMatch || !dataMatch) continue;
+        const event = eventMatch[1].trim();
+        const data  = JSON.parse(dataMatch[1]);
+
+        if (event === 'progress') {
+          const t = state.tracks.find(t => t.id === data.id);
+          if (!t) continue;
+          t.status   = data.status;
+          t.progress = data.progress ?? t.progress;
+          t.error    = data.message ?? '';
+          rerenderTrack(t);
+          if (data.status === 'done' || data.status === 'exists') {
+            doneCount++;
+            document.getElementById('dlCount').textContent = `${doneCount} / ${ready.length}`;
+            document.getElementById('dlFill').style.width = `${Math.round(doneCount/ready.length*100)}%`;
+          }
+        } else if (event === 'complete') {
+          document.getElementById('dlLabel').textContent = `Concluído — ${data.total} faixas`;
+          document.getElementById('dlFill').style.width = '100%';
+        }
+      }
+    }
+  } catch (e) {
+    toast('Erro no download: ' + e.message, 'error');
+  }
+
+  document.getElementById('downloadBtn').disabled = false;
+  updateQueueUI();
+}
+
+function showDownloadFooter(total) {
+  document.getElementById('downloadFooter').classList.add('visible');
+  document.getElementById('dlCount').textContent = `0 / ${total}`;
+  document.getElementById('dlFill').style.width = '0%';
+  document.getElementById('dlLabel').textContent = 'Baixando...';
+}
+
+// ── Queue UI helpers ───────────────────────────────────────────────────────
+function updateQueueUI() {
+  const n = state.tracks.length;
+  const empty = document.getElementById('emptyState');
+  const clearBtn = document.getElementById('clearBtn');
+  const queueCount = document.getElementById('queueCount');
+  const downloadBtnCount = document.getElementById('downloadBtnCount');
+  const footer = document.getElementById('downloadFooter');
+
+  empty.classList.toggle('hidden', n > 0);
+  clearBtn.style.display = n > 0 ? '' : 'none';
+  queueCount.textContent = n > 0 ? `${n} faixa${n!==1?'s':''}` : '';
+
+  const ready = state.tracks.filter(t => ['ready','error'].includes(t.status)).length;
+  downloadBtnCount.textContent = ready > 0 ? `${ready} faixa${ready!==1?'s':''}` : '';
+  document.getElementById('downloadBtn').disabled = ready === 0;
+
+  footer.classList.toggle('visible', n > 0 && state.activeTab === 'download');
+}
+
+// ── Library ────────────────────────────────────────────────────────────────
+async function loadLibrary() {
+  try {
+    const r = await fetch('/api/library');
+    state.library = await r.json();
+    renderLibrary();
+  } catch (e) {
+    toast('Erro ao carregar biblioteca: ' + e.message, 'error');
+  }
+}
+
+function renderLibrary() {
+  const q = document.getElementById('libSearch').value.toLowerCase();
+  const filtered = state.library.filter(t =>
+    t.title.toLowerCase().includes(q) ||
+    (t.artist||'').toLowerCase().includes(q) ||
+    (t.album||'').toLowerCase().includes(q)
+  );
+
+  document.getElementById('libCount').textContent =
+    filtered.length > 0 ? `${filtered.length} faixa${filtered.length!==1?'s':''}` : '';
+  document.getElementById('libEmpty').classList.toggle('hidden', filtered.length > 0);
+
+  document.getElementById('libraryList').innerHTML = filtered.map(t => `
+    <div class="library-item" onclick="openTagEditor(${escAttrJSON(t)})">
+      <div class="library-thumb-placeholder">🎵</div>
+      <div class="library-info">
+        <div class="library-title">${escHtml(t.title)}</div>
+        <div class="library-meta">
+          ${[t.artist, t.album, t.year].filter(Boolean).map(escHtml).join(' · ')}
+        </div>
+      </div>
+      <button class="library-edit-btn" onclick="event.stopPropagation();openTagEditor(${escAttrJSON(t)})">
+        Editar tags
+      </button>
+    </div>`).join('');
+}
+
+// ── Tag editor ─────────────────────────────────────────────────────────────
+async function openTagEditor(track) {
+  state.editingPath = track.path || track.Path;
+  state.editCoverBase64 = null;
+
+  document.getElementById('editTitle').value  = track.title  || track.Title  || '';
+  document.getElementById('editArtist').value = track.artist || track.Artist || '';
+  document.getElementById('editAlbum').value  = track.album  || track.Album  || '';
+  document.getElementById('editYear').value   = track.year   || track.Year   || '';
+
+  const preview = document.getElementById('editCoverPreview');
+  const placeholder = document.getElementById('editCoverPlaceholder');
+  preview.classList.add('hidden');
+  placeholder.style.display = '';
+
+  // Carrega thumbnail via API
+  if (track.has_thumbnail || track.HasThumbnail) {
+    try {
+      const r = await fetch(`/api/tags?path=${encodeURIComponent(state.editingPath)}`);
+      const d = await r.json();
+      if (d.ThumbnailBase64) {
+        preview.src = `data:image/jpeg;base64,${d.ThumbnailBase64}`;
+        preview.classList.remove('hidden');
+        placeholder.style.display = 'none';
+      }
+    } catch {}
+  }
+
+  document.getElementById('tagEditor').classList.add('open');
+}
+
+function closeTagEditor() {
+  document.getElementById('tagEditor').classList.remove('open');
+  state.editingPath = null;
+  state.editCoverBase64 = null;
+  document.getElementById('editCoverFile').value = '';
+}
+
+function previewCover(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const b64 = e.target.result.split(',')[1];
+    state.editCoverBase64 = b64;
+    const preview = document.getElementById('editCoverPreview');
+    preview.src = e.target.result;
+    preview.classList.remove('hidden');
+    document.getElementById('editCoverPlaceholder').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveTags() {
+  if (!state.editingPath) return;
+  try {
+    const r = await fetch('/api/tags', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        path:             state.editingPath,
+        title:            document.getElementById('editTitle').value,
+        artist:           document.getElementById('editArtist').value,
+        album:            document.getElementById('editAlbum').value,
+        year:             document.getElementById('editYear').value,
+        thumbnail_base64: state.editCoverBase64 || '',
+      }),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    toast('Tags salvas com sucesso', 'success');
+    closeTagEditor();
+    loadLibrary();
+  } catch (e) {
+    toast('Erro ao salvar tags: ' + e.message, 'error');
+  }
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────
+async function loadSettings() {
+  try {
+    const r = await fetch('/api/settings');
+    state.settings = await r.json();
+  } catch { state.settings = {}; }
+}
+
+function openSettings() {
+  loadSettings().then(() => {
+    const s = state.settings;
+    const el = id => document.getElementById(id);
+    el('setConcDl').value    = s.concurrency_download || 5;
+    el('setConcDlVal').textContent = s.concurrency_download || 5;
+    el('setConcMeta').value  = s.concurrency_meta || 3;
+    el('setConcMetaVal').textContent = s.concurrency_meta || 3;
+    el('setBitrate').value   = s.bitrate_default || 320;
+    el('setNormalize').checked = !!s.normalize_default;
+    el('setDelay').value     = s.delay_ms ?? 0;
+    el('setRetries').value   = s.max_retries || 3;
+    document.getElementById('settingsModal').classList.remove('hidden');
+  });
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.add('hidden');
+}
+
+function closeSettingsOnBackdrop(e) {
+  if (e.target.id === 'settingsModal') closeSettings();
+}
+
+async function saveSettings() {
+  const el = id => document.getElementById(id);
+  const body = {
+    concurrency_download: +el('setConcDl').value,
+    concurrency_meta:     +el('setConcMeta').value,
+    bitrate_default:      +el('setBitrate').value,
+    normalize_default:    el('setNormalize').checked,
+    delay_ms:             +el('setDelay').value,
+    max_retries:          +el('setRetries').value,
+  };
+  try {
+    const r = await fetch('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    state.settings = body;
+    closeSettings();
+    toast('Configurações salvas', 'success');
+  } catch (e) {
+    toast('Erro: ' + e.message, 'error');
+  }
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+  el.innerHTML = `<span>${icon}</span>${escHtml(msg)}`;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(s) {
+  return String(s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escAttrJSON(obj) {
+  return `'${JSON.stringify(obj).replace(/'/g,"&#39;")}'`;
+}
+function formatDuration(s) {
+  if (!s) return '';
+  const sec = parseInt(s);
+  const m = Math.floor(sec / 60);
+  return `${m}:${String(sec % 60).padStart(2,'0')}`;
+}
+
+// Paste global: detecta URL do YouTube fora do input
+document.addEventListener('paste', e => {
+  if (document.activeElement.id === 'urlInput') return;
+  const text = e.clipboardData.getData('text');
+  if (text.includes('youtube.com') || text.includes('youtu.be')) {
+    const input = document.getElementById('urlInput');
+    input.value = text.trim();
+    input.focus();
+    if (state.activeTab !== 'download') switchTab('download');
+    toast('Link colado — pressione Enter para adicionar', 'info');
+  }
+});
+</script>
+</body>
+</html>
